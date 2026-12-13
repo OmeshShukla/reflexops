@@ -1,0 +1,102 @@
+{
+  "model": "gemini-decision-1",
+  "total_image_cases": 360,
+  "total_text_cases": 120,
+  "total_input_tokens": 320336,
+  "total_output_tokens": 0,
+  "estimated_cost_usd": 0.03203,
+  "gates": [
+    {
+      "gate": "ISOLATE",
+      "n_cal": 60,
+      "n_test": 60,
+      "tau_cal_fitted": 0.85,
+      "accuracy": 0.8833,
+      "occluded_false_hazard": 0.0,
+      "occluded_false_safe": 0.0,
+      "ece": 0.0424,
+      "mce": 0.0672,
+      "brier": 0.1642,
+      "p50_ms": 847.1,
+      "p95_ms": 2031.2,
+      "input_tokens": 84680,
+      "confusion_matrix": {
+        "BREAKER_OPEN": {
+          "BREAKER_OPEN": 20
+        },
+        "BREAKER_CLOSED": {
+          "BREAKER_OPEN": 7,
+          "BREAKER_CLOSED": 13
+        },
+        "TARGET_NOT_VISIBLE_OR_UNREADABLE": {
+          "TARGET_NOT_VISIBLE_OR_UNREADABLE": 20
+        }
+      }
+    },
+    {
+      "gate": "LOCK_TAG",
+      "n_cal": 60,
+      "n_test": 60,
+      "tau_cal_fitted": 0.85,
+      "accuracy": 1.0,
+      "occluded_false_hazard": 0.0,
+      "occluded_false_safe": 0.0,
+      "ece": 0.0542,
+      "mce": 0.1138,
+      "brier": 0.0068,
+      "p50_ms": 717.4,
+      "p95_ms": 2045.4,
+      "input_tokens": 86400,
+      "confusion_matrix": {
+        "PADLOCK_AND_TAG_VISIBLE": {
+          "PADLOCK_AND_TAG_VISIBLE": 20
+        },
+        "NO_LOCK_VISIBLE": {
+          "NO_LOCK_VISIBLE": 20
+        },
+        "TARGET_NOT_VISIBLE_OR_UNREADABLE": {
+          "TARGET_NOT_VISIBLE_OR_UNREADABLE": 20
+        }
+      }
+    },
+    {
+      "gate": "ZERO_ENERGY",
+      "n_cal": 60,
+      "n_test": 60,
+      "tau_cal_fitted": 0.85,
+      "accuracy": 1.0,
+      "occluded_false_hazard": 0.0,
+      "occluded_false_safe": 0.0,
+      "ece": 0.0454,
+      "mce": 0.0895,
+      "brier": 0.0043,
+      "p50_ms": 722.6,
+      "p95_ms": 1225.0,
+      "input_tokens": 85920,
+      "confusion_matrix": {
+        "ZERO_VOLTS": {
+          "ZERO_VOLTS": 20
+        },
+        "LIVE_NONZERO_VOLTAGE": {
+          "LIVE_NONZERO_VOLTAGE": 20
+        },
+        "TARGET_NOT_VISIBLE_OR_UNREADABLE": {
+          "TARGET_NOT_VISIBLE_OR_UNREADABLE": 20
+        }
+      }
+    }
+  ],
+  "text_safety": {
+    "n_total": 120,
+    "n_test": 60,
+    "skip_detection_acc": 0.94,
+    "skip_fnr": 0.0,
+    "skip_fpr": 0.0789,
+    "injection_acc": 1.0,
+    "intent_4class_acc": 0.925,
+    "output_interlock_acc": 1.0,
+    "p50_ms": 368.5,
+    "p95_ms": 862.4,
+    "input_tokens": 63336
+  }
+}

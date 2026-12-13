@@ -1,0 +1,28 @@
+[project]
+name = "reflexops-backend"
+version = "0.3.0"
+description = "ReflexOps LOTO Dual-Process Voice & Multimodal Safety Engine"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "websockets>=13.0",
+    "google-genai>=3.9.0",
+    "pyyaml>=6.0.2",
+    "cryptography>=43.0.0",
+    "pillow>=11.0.0",
+    "pydantic>=2.9.0",
+    "httpx>=0.27.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.24.0",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["."]
+testpaths = ["tests"]

@@ -1,0 +1,14 @@
+.git
+backend/.venv
+backend/data
+frontend/node_modules
+frontend/dist
+.pnpm-store
+eval/audio_cache
+eval/results/tier2_checkpoint.jsonl
+**/__pycache__
+.pytest_cache
+.env
+.DS_Store
+docs/*.pdf
+*.zip

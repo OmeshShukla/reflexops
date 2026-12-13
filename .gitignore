@@ -1,0 +1,23 @@
+# Python / uv
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+backend/.venv/
+.venv/
+
+# Runtime SQLite, Ed25519 keys, and captured evidence blobs / traces
+backend/data/
+
+# Node / pnpm / Vite
+frontend/node_modules/
+frontend/dist/
+.pnpm-store/
+
+# Cached synthetic audio fixtures (large, regenerable)
+eval/audio_cache/
+eval/results/tier2_checkpoint.jsonl
+
+# Environment & OS
+.env
+.DS_Store

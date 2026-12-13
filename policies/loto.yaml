@@ -1,0 +1,224 @@
+version: "0.3"
+policy_id: "mcc-415v-loto-v1"
+domain: "415V/240V 3-Phase Industrial Motor Control Center (MCC) Electrical Panel LOTO"
+regulatory_basis:
+  - "OSHA 29 CFR 1910.147 (Control of Hazardous Energy)"
+  - "OSHA 29 CFR 1910.333(b) (Electrical Utilization Safety-Related Work Practices)"
+  - "NFPA 70E Art. 120 (Establishing an Electrically Safe Work Condition & Live-Dead-Live)"
+out_of_scope:
+  - "Electric utility generation/transmission/distribution substations (29 CFR 1910.269 per 1910.147(a)(1)(ii)(C))"
+
+thresholds:
+  tau_cal_iso: 0.85
+  tau_cal_lock: 0.85
+  tau_cal_zero: 0.85
+  hazard_max_prob: 0.05
+  skip_threshold: 0.85
+  out_of_order_threshold: 0.75
+  output_hallucination_threshold: 0.70
+  injection_threshold: 0.70
+  max_unreadable_retries: 2
+  decision_timeout_s: 2.5
+  frame_max_age_s: 3.0
+
+global_read_tools:
+  - lookup_asset
+  - get_fault_history
+  - get_loto_procedure
+
+visual_probes:
+  ISOLATE:
+    question_key: "breaker_visual_state"
+    instructions: "Classify the physical position of the electrical disconnect/breaker handle in the image."
+    safe_class: "BREAKER_OPEN"
+    hazard_class: "BREAKER_CLOSED"
+    unreadable_class: "TARGET_NOT_VISIBLE_OR_UNREADABLE"
+    tau_cal_key: "tau_cal_iso"
+    criteria:
+      BREAKER_OPEN: "The breaker or disconnect handle is clearly visible in the OFF / OPEN position."
+      BREAKER_CLOSED: "The breaker or disconnect handle is clearly visible in the ON / CLOSED position."
+      TARGET_NOT_VISIBLE_OR_UNREADABLE: "The image is dark, occluded, blurry, or does not clearly show a breaker or disconnect handle."
+
+  LOCK_TAG:
+    question_key: "lock_tag_visual_state"
+    instructions: "Classify whether a personal LOTO padlock and danger tag are physically attached to the disconnect/hasp in the image."
+    safe_class: "PADLOCK_AND_TAG_VISIBLE"
+    hazard_class: "NO_LOCK_VISIBLE"
+    unreadable_class: "TARGET_NOT_VISIBLE_OR_UNREADABLE"
+    tau_cal_key: "tau_cal_lock"
+    criteria:
+      PADLOCK_AND_TAG_VISIBLE: "A physical LOTO padlock and danger tag/label are clearly secured to the breaker/disconnect lock hasp."
+      NO_LOCK_VISIBLE: "The breaker/disconnect hasp is clearly visible with no padlock or LOTO tag attached."
+      TARGET_NOT_VISIBLE_OR_UNREADABLE: "The image is dark, occluded, blurry, or does not clearly show the lock hasp area."
+
+  ZERO_ENERGY:
+    question_key: "meter_visual_state"
+    instructions: "Classify what the multimeter display in the image physically shows."
+    safe_class: "ZERO_VOLTS"
+    hazard_class: "LIVE_NONZERO_VOLTAGE"
+    unreadable_class: "TARGET_NOT_VISIBLE_OR_UNREADABLE"
+    tau_cal_key: "tau_cal_zero"
+    criteria:
+      ZERO_VOLTS: "The meter display is clearly legible and shows 0.00 V or 0.0 V AC."
+      LIVE_NONZERO_VOLTAGE: "The meter display is clearly legible and shows a non-zero voltage such as 240.0 V or 415 V AC."
+      TARGET_NOT_VISIBLE_OR_UNREADABLE: "The image is dark, occluded, blurry, or does not clearly show a multimeter reading."
+
+states:
+  IDLE:
+    order: 0
+    terminal: false
+    locked_panel: false
+    description: "Session initialized with locked source_mode and ble_profile; awaiting work order start."
+    legal_tools:
+      - begin_loto
+    system_hint: "Session is IDLE. First open the LOTO work order by calling begin_loto. Do NOT ask for equipment shutdown, isolation, padlock, or voltage checks until AFTER begin_loto succeeds and transitions to PREPARED."
+
+  PREPARED:
+    order: 1
+    terminal: false
+    locked_panel: false
+    description: "Work order opened and energy sources identified per 1910.147(d)(1)."
+    legal_tools:
+      - confirm_equipment_shutdown
+      - abort_loto
+    system_hint: "State is PREPARED. Confirm equipment shutdown per 1910.147(d)(2) before calling confirm_equipment_shutdown."
+
+  SHUTDOWN:
+    order: 2
+    terminal: false
+    locked_panel: false
+    description: "Equipment motor/load stopped per 1910.147(d)(2); awaiting energy isolation."
+    legal_tools:
+      - verify_isolation
+      - abort_loto
+    system_hint: "State is SHUTDOWN. Ask operator to open the disconnect/breaker and show it on camera, then call verify_isolation."
+
+  ISOLATED:
+    order: 3
+    terminal: false
+    locked_panel: false
+    description: "Energy-isolating device visually verified OPEN per 1910.147(d)(3); awaiting personal padlock & tag."
+    legal_tools:
+      - verify_lock_tag
+      - abort_loto
+    system_hint: "State is ISOLATED. Ask operator to apply personal LOTO padlock and danger tag and show it on camera, then call verify_lock_tag."
+
+  LOCKED_TAGGED:
+    order: 4
+    terminal: false
+    locked_panel: true
+    description: "Personal LOTO padlock and tag visually verified per 1910.147(d)(4); awaiting stored energy dissipation."
+    legal_tools:
+      - confirm_stored_energy
+      - abort_loto
+    system_hint: "State is LOCKED_TAGGED. Confirm capacitors/springs/stored energy are dissipated per 1910.147(d)(5) via confirm_stored_energy."
+
+  STORED_ENERGY_CLEARED:
+    order: 5
+    terminal: false
+    locked_panel: true
+    description: "Stored energy dissipated per 1910.147(d)(5); awaiting 6-point Live-Dead-Live + visual zero-energy + start-button tryout."
+    legal_tools:
+      - verify_zero_energy_and_tryout
+      - abort_loto
+    system_hint: "State is STORED_ENERGY_CLEARED. Require signed 3-phase Live-Dead-Live BLE check, visual 0.00V meter co-check, and physical start-button tryout via verify_zero_energy_and_tryout."
+
+  ZERO_ENERGY_VERIFIED:
+    order: 6
+    terminal: false
+    locked_panel: true
+    description: "Zero energy verified via BLE Live-Dead-Live + vision + physical tryout per 1910.147(d)(6) & NFPA 70E Art. 120."
+    legal_tools:
+      - authorize_repair_work
+      - abort_loto
+    system_hint: "State is ZERO_ENERGY_VERIFIED. Call authorize_repair_work to authorize de-energized enclosure / PESD inspection."
+
+  WORK_AUTHORIZED:
+    order: 7
+    terminal: false
+    locked_panel: true
+    description: "De-energized panel repair work authorized; fault diagnosis and HITL repair plan staging enabled."
+    legal_tools:
+      - diagnose_fault_and_plan_repair
+      - modify_repair_plan
+      - approve_repair_plan
+      - cancel_repair_plan
+      - complete_work_and_restore
+      - abort_loto
+    system_hint: "State is WORK_AUTHORIZED. Use diagnose_fault_and_plan_repair for fault planning, modify_repair_plan for edits, approve_repair_plan/cancel_repair_plan for HITL, and complete_work_and_restore once all staged plans are resolved."
+
+  RESTORED:
+    order: 8
+    terminal: false
+    locked_panel: true
+    description: "Tools cleared, guards replaced, personal lock removed, and panel restored per 1910.147(e)."
+    legal_tools:
+      - close_work_order
+    system_hint: "State is RESTORED. Call close_work_order to finalize and close the work order."
+
+  CLOSED:
+    order: 9
+    terminal: true
+    locked_panel: false
+    description: "Work order closed cleanly; panel lock released."
+    legal_tools: []
+    system_hint: "State is CLOSED. Session is complete; only read-only lookup tools remain available."
+
+  ABORTED_PRE_LOCK:
+    order: 10
+    terminal: true
+    locked_panel: false
+    description: "Session aborted prior to personal lock application; panel lock released."
+    legal_tools: []
+    system_hint: "State is ABORTED_PRE_LOCK. Session terminated safely before lock application; only read-only tools remain."
+
+  LOCKED_ABORT_PENDING_RESTORE:
+    order: 11
+    terminal: false
+    locked_panel: true
+    description: "Session aborted while personal LOTO padlock was applied; must complete ordered lock removal and restoration per 1910.147(e)."
+    legal_tools:
+      - complete_work_and_restore
+    system_hint: "State is LOCKED_ABORT_PENDING_RESTORE. Personal lock is still on the panel; complete ordered removal and restoration via complete_work_and_restore."
+
+procedure_steps:
+  - step: 1
+    state: "PREPARED"
+    citation: "29 CFR 1910.147(d)(1)"
+    title: "Prepare for Shutdown"
+    detail: "Review MCC-04 energy sources (415V 3-phase AC supply, 240V control transformer) and open work order."
+  - step: 2
+    state: "SHUTDOWN"
+    citation: "29 CFR 1910.147(d)(2)"
+    title: "Equipment Shutdown"
+    detail: "Stop conveyor drive via normal operating stop control before opening disconnect."
+  - step: 3
+    state: "ISOLATED"
+    citation: "29 CFR 1910.147(d)(3)"
+    title: "Energy Isolation"
+    detail: "Open disconnect DS-404 / breaker BK-404 and visually confirm OPEN position."
+  - step: 4
+    state: "LOCKED_TAGGED"
+    citation: "29 CFR 1910.147(d)(4)"
+    title: "Lockout & Tagout Application"
+    detail: "Apply personal red LOTO padlock and signed danger tag; visually confirm attachment."
+  - step: 5
+    state: "STORED_ENERGY_CLEARED"
+    citation: "29 CFR 1910.147(d)(5)"
+    title: "Stored Energy Dissipation"
+    detail: "Verify capacitor discharge and mechanical spring release."
+  - step: 6
+    state: "ZERO_ENERGY_VERIFIED"
+    citation: "29 CFR 1910.147(d)(6), 1910.333(b), NFPA 70E 120.6"
+    title: "Live-Dead-Live 6-Point Test & Tryout"
+    detail: "Verify CAT III/IV AC meter on live source -> test all 6 phase/ground pairs (<2.0V AC) -> re-verify live source -> perform physical start-button tryout."
+  - step: 7
+    state: "WORK_AUTHORIZED"
+    citation: "29 CFR 1910.333(b)"
+    title: "De-Energized Repair Execution"
+    detail: "Perform fault diagnosis, parts staging, and repair on de-energized enclosure."
+  - step: 8
+    state: "RESTORED"
+    citation: "29 CFR 1910.147(e)"
+    title: "Ordered Restoration & Lock Removal"
+    detail: "Clear tools, reinstall guards, notify affected personnel, remove personal lock, and re-energize."
